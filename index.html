@@ -220,12 +220,6 @@
 
     .btn-copy-ok { border-color: var(--success); color: var(--success); }
 
-    .btn-lan-active {
-      border-color: var(--success);
-      background: rgba(16, 185, 129, 0.15);
-      color: var(--success);
-    }
-
     .btn-run {
       background: var(--success);
       border-color: var(--success);
@@ -282,29 +276,6 @@
     .col-resizer:hover::after, .col-resizer.dragging::after {
       background: var(--accent);
       height: 76px;
-    }
-
-    .row-resizer {
-      flex: 0 0 10px;
-      cursor: row-resize;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      user-select: none;
-    }
-
-    .row-resizer::after {
-      content: "";
-      height: 3px;
-      width: 44px;
-      border-radius: 3px;
-      background: var(--border);
-      transition: background 0.15s, width 0.15s;
-    }
-
-    .row-resizer:hover::after, .row-resizer.dragging::after {
-      background: var(--accent);
-      width: 76px;
     }
 
     .panel {
@@ -1008,7 +979,7 @@
         width: 100%;
         min-height: 400px;
       }
-      .col-resizer, .row-resizer {
+      .col-resizer {
         display: none;
       }
       .right-col {
@@ -1061,30 +1032,6 @@
       font-size: 15px;
     }
 
-    .modal-tabs {
-      display: flex;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-header);
-      padding: 0 18px;
-      gap: 12px;
-    }
-
-    .tab-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      padding: 10px 4px;
-      border-bottom: 2px solid transparent;
-      border-radius: 0;
-      font-weight: 600;
-    }
-
-    .tab-btn.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-      background: transparent;
-    }
-
     .modal-body {
       padding: 18px;
       overflow-y: auto;
@@ -1094,9 +1041,6 @@
       font-size: 13.5px;
       line-height: 1.5;
     }
-
-    .tab-pane { display: none; flex-direction: column; gap: 12px; }
-    .tab-pane.active { display: flex; }
 
     .form-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
@@ -1157,7 +1101,6 @@
     <select id="engineSelect" title="Режим выполнения Python">
       <option value="auto">Режим: Авто (Pyodide → Офлайн)</option>
       <option value="pyodide">Pyodide (CPython 3.14 WASM)</option>
-      <option value="lan_py">LAN-сервер Python 3.15.2</option>
       <option value="cloud">Облачный Python 3.15.2</option>
       <option value="local">Быстрый офлайн-движок (3.15)</option>
     </select>
@@ -1187,7 +1130,6 @@
     </select>
 
     <button id="pkgBtn" type="button" title="Менеджер пакетов Pyodide (numpy, matplotlib, sympy...)">📦 Пакеты</button>
-    <button id="lanBtn" type="button" title="Запустить локальный сервер или подключиться к IDE по локальной сети">🌐 Сеть</button>
     <button id="openFileBtn" type="button" title="Открыть локальный .py файл (или перетащите файл в окно)">📂 Открыть</button>
     <input id="openFileInput" type="file" accept=".py,.txt" multiple style="display:none;" />
     <button id="downloadBtn" type="button" title="Скачать активный файл .py">💾 .py</button>
@@ -1293,7 +1235,7 @@
         </div>
       </div>
       <div class="stdin-body">
-        <textarea id="stdinInput" class="stdin-textarea" spellcheck="false" placeholder="Пакетный ввод для input() (по одной строке на каждый вызов). Используется во всех режимах, включая LAN, Облако и Отладчик..."></textarea>
+        <textarea id="stdinInput" class="stdin-textarea" spellcheck="false" placeholder="Пакетный ввод для input() (по одной строке на каждый вызов). Используется во всех режимах, включая Pyodide, Облако и Отладчик..."></textarea>
       </div>
     </section>
 
@@ -1391,82 +1333,6 @@
       <div>
         <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Установленные пакеты и журнал:</div>
         <div id="pkgLog" class="net-log">[Пакеты] Готово. При запуске кода с import numpy/matplotlib пакеты подгружаются автоматически.</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Модальное окно локальной сети (Сервер и Клиент) -->
-<div id="lanModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lanModalTitle">
-  <div class="modal-card">
-    <div class="modal-header">
-      <span id="lanModalTitle">🌐 Локальная сеть Python IDE (Сервер и Клиент)</span>
-      <button id="closeLanModalBtn" class="btn-sm" type="button">✕ Закрыть</button>
-    </div>
-
-    <div class="modal-tabs">
-      <button id="tabServerBtn" class="tab-btn active" type="button">🖥️ Запустить сервер (Хост)</button>
-      <button id="tabClientBtn" class="tab-btn" type="button">🔌 Подключиться к серверу (Клиент)</button>
-    </div>
-
-    <div class="modal-body">
-      <div id="paneServer" class="tab-pane active">
-        <p style="color:var(--text-muted);">
-          Запустите локальный сервер <code>python_studio_server.py</code> на своём компьютере, чтобы другие устройства в локальной сети могли открывать интерфейс IDE, синхронизировать код и выполнять скрипты через ваш системный интерпретатор <strong>Python 3</strong>.
-        </p>
-
-        <div class="form-row">
-          <label for="serverPortInput">Порт сервера:</label>
-          <input id="serverPortInput" type="number" value="8085" min="1024" max="65535" />
-          <label for="serverRoomInput" style="min-width:85px;">Комната:</label>
-          <input id="serverRoomInput" type="text" value="py-room-1" />
-        </div>
-        <div class="form-row">
-          <label for="serverTokenInput">Токен доступа:</label>
-          <input id="serverTokenInput" type="text" placeholder="необязательно (защита API от посторонних)" />
-        </div>
-
-        <div class="form-row">
-          <button id="downloadServerBtn" class="btn-run" type="button">⬇️ Скачать сервер (python_studio_server.py)</button>
-          <button id="toggleHostBroadcastBtn" type="button">📡 Запустить локальную сессию (Хост)</button>
-        </div>
-
-        <div class="code-box" id="serverCmdHint">1. Положите HTML-файл IDE и python_studio_server.py в одну папку.
-2. Запустите в терминале: python3 python_studio_server.py --port 8085
-3. Клиенты в локальной сети открывают: http://&lt;IP-вашего-ПК&gt;:8085</div>
-      </div>
-
-      <div id="paneClient" class="tab-pane">
-        <p style="color:var(--text-muted);">
-          Подключитесь к запущенному серверу <code>python_studio_server.py</code> по IP-адресу в локальной сети (или к локальной хост-сессии этого браузера) для совместной работы и выполнения кода через системный <code>python3</code>.
-        </p>
-
-        <div class="form-row">
-          <label for="clientHostInput">Адрес сервера (IP:порт):</label>
-          <input id="clientHostInput" type="text" placeholder="192.168.1.100:8085" value="" />
-        </div>
-        <div class="form-row">
-          <label for="clientRoomInput">ID комнаты:</label>
-          <input id="clientRoomInput" type="text" value="py-room-1" />
-          <label style="min-width:auto;display:flex;align-items:center;gap:6px;cursor:pointer;">
-            <input id="clientSyncRunCheck" type="checkbox" checked /> Синхронизировать запуски
-          </label>
-        </div>
-        <div class="form-row">
-          <label for="clientTokenInput">Токен доступа:</label>
-          <input id="clientTokenInput" type="text" placeholder="если сервер запущен с --token" />
-        </div>
-
-        <div class="form-row">
-          <button id="connectClientBtn" class="btn-run" type="button">🔌 Подключиться</button>
-          <button id="disconnectClientBtn" class="btn-danger-outline" type="button" disabled>Отключиться</button>
-          <span id="clientNetStatus" class="status-pill status-idle">Отключён</span>
-        </div>
-      </div>
-
-      <div>
-        <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Журнал сети:</div>
-        <div id="netLog" class="net-log">[Сеть] Готово к работе.</div>
       </div>
     </div>
   </div>
@@ -1893,7 +1759,7 @@ colResizer.addEventListener("dblclick", () => {
 let tabs = [];
 let activeTabId = null;
 
-function createTabObject(name, code, stdin, id = null) {
+function createTabObject(name, code, stdin, id = null, tabBreakpoints = []) {
   return {
     id: id || ("tab_" + Math.random().toString(36).slice(2, 9)),
     name,
@@ -1904,7 +1770,7 @@ function createTabObject(name, code, stdin, id = null) {
     statusText: "Готов к запуску",
     statusClass: "status-pill status-idle",
     memoryText: "💾 Память: —",
-    breakpoints: [],
+    breakpoints: Array.isArray(tabBreakpoints) ? tabBreakpoints : [],
     historyStack: [{ code, selStart: 0, selEnd: 0 }],
     historyIndex: 0
   };
@@ -1927,7 +1793,7 @@ function persistTabs() {
     cur.memoryText = memoryBadge.textContent;
   }
   safeSaveState({
-    tabs: tabs.map(t => ({ id: t.id, name: t.name, code: t.code, stdin: t.stdin })),
+    tabs: tabs.map(t => ({ id: t.id, name: t.name, code: t.code, stdin: t.stdin, breakpoints: t.breakpoints || [] })),
     activeTabId
   });
 }
@@ -2057,7 +1923,6 @@ toggleStdinBtn.addEventListener("click", () => {
 stdinInput.addEventListener("input", () => {
   updateStdinBadge();
   persistTabs();
-  broadcastSync("stdin");
 });
 
 fillTest1Btn.addEventListener("click", () => {
@@ -2066,7 +1931,6 @@ fillTest1Btn.addEventListener("click", () => {
     stdinInput.value = tpl.stdin;
     updateStdinBadge();
     persistTabs();
-    broadcastSync("stdin");
   }
 });
 
@@ -2076,7 +1940,6 @@ fillTest2Btn.addEventListener("click", () => {
     stdinInput.value = tpl.test2;
     updateStdinBadge();
     persistTabs();
-    broadcastSync("stdin");
   }
 });
 
@@ -2084,7 +1947,6 @@ clearStdinBtn.addEventListener("click", () => {
   stdinInput.value = "";
   updateStdinBadge();
   persistTabs();
-  broadcastSync("stdin");
 });
 
 // --- Импорт .py файлов (кнопка + Drag-and-Drop) ---
@@ -2501,7 +2363,6 @@ function applyHistoryState(state) {
   updateEditorUI();
   updateUndoRedoButtons();
   persistTabs();
-  broadcastSync("code");
 }
 
 function performUndo() {
@@ -2588,13 +2449,17 @@ function toggleLineComment() {
   lastHighlightSig = null;
   saveHistoryState(true);
   updateEditorUI();
-  broadcastSync("code");
 }
 
 commentBtn.addEventListener("click", toggleLineComment);
 
 // --- Форматер кода Python (PEP 8) ---
 function formatPythonCode() {
+  if (foldedBlocks.size > 0) {
+    codeInput.value = expandFoldedBlocks(codeInput.value);
+    foldedBlocks.clear();
+    foldBtn.textContent = "⊟ Свернуть";
+  }
   const raw = codeInput.value;
   if (!raw.trim()) return;
   const lines = raw.split("\n");
@@ -2648,7 +2513,6 @@ function formatPythonCode() {
   lastHighlightSig = null;
   saveHistoryState(true);
   updateEditorUI();
-  broadcastSync("code");
 }
 
 formatBtn.addEventListener("click", formatPythonCode);
@@ -2756,7 +2620,6 @@ replaceOneBtn.addEventListener("click", () => {
   lastHighlightSig = null;
   saveHistoryState(true);
   updateEditorUI();
-  broadcastSync("code");
   refreshFindMatches(false);
   if (findMatches.length) selectFindMatch(findCurrentIdx, false);
 });
@@ -2775,7 +2638,6 @@ replaceAllBtn.addEventListener("click", () => {
   lastHighlightSig = null;
   saveHistoryState(true);
   updateEditorUI();
-  broadcastSync("code");
   refreshFindMatches(false);
 });
 
@@ -2791,7 +2653,6 @@ document.addEventListener("keydown", (e) => {
     if (acItems.length) hideAutocomplete();
     else if (renameModal.classList.contains("open")) closeRenameModal();
     else if (pkgModal.classList.contains("open")) pkgModal.classList.remove("open");
-    else if (lanModal.classList.contains("open")) lanModal.classList.remove("open");
     else if (findBar.classList.contains("open")) closeFindBar();
   }
 });
@@ -2834,7 +2695,6 @@ function insertPyConstruct(key) {
   hideAutocomplete();
   saveHistoryState(true);
   updateEditorUI();
-  broadcastSync("code");
 }
 
 // --- Подсветка синтаксиса Python 3.12 + парные скобки ---
@@ -3180,8 +3040,13 @@ function applyAutocomplete(idx = acIndex) {
   let finalInsert = insert;
   let cursorOffset = insert.length;
   if (insert.endsWith("(")) {
-    finalInsert = insert + ")";
-    cursorOffset = insert.length;
+    if (val[s] === "(") {
+      finalInsert = insert.slice(0, -1);
+      cursorOffset = finalInsert.length;
+    } else {
+      finalInsert = insert + ")";
+      cursorOffset = insert.length;
+    }
   }
   codeInput.value = val.slice(0, acReplaceStart) + finalInsert + val.slice(s);
   const nextPos = acReplaceStart + cursorOffset;
@@ -3192,7 +3057,6 @@ function applyAutocomplete(idx = acIndex) {
   lastHighlightSig = null;
   saveHistoryState(true);
   updateEditorUI();
-  broadcastSync("code");
 }
 
 autocompletePopup.addEventListener("mousedown", (e) => {
@@ -3301,7 +3165,26 @@ function lintPythonCode(pyCode) {
     if (/^\t+ +|^ +\t+/.test(raw)) {
       issues.push({ line: lnNum, severity: "warn", message: `Смешанные табы и пробелы в отступе на строке ${lnNum}` });
     }
-    const stripped = raw.replace(/#(?=(?:[^"']*["'][^"']*["'])*[^"']*$).*$/, "").trim();
+    let stripped = "";
+    {
+      let qChar = null;
+      for (let ci = 0; ci < raw.length; ci++) {
+        const ch = raw[ci];
+        if (qChar) {
+          stripped += ch;
+          if (ch === "\\") { if (ci + 1 < raw.length) stripped += raw[++ci]; continue; }
+          if (ch === qChar) qChar = null;
+        } else if (ch === '"' || ch === "'") {
+          qChar = ch;
+          stripped += ch;
+        } else if (ch === "#") {
+          break;
+        } else {
+          stripped += ch;
+        }
+      }
+      stripped = stripped.trim();
+    }
     if (!stripped) continue;
     for (const q3 of ['"""', "'''"]) {
       if ((stripped.split(q3).length - 1) % 2 === 1) { inTriple = q3; break; }
@@ -3438,7 +3321,6 @@ function duplicateCurrentLineOrSelection() {
   saveHistoryState(true);
   updateEditorUI();
   scheduleLiveLint();
-  broadcastSync("code");
 }
 
 function moveLinesVertical(direction) {
@@ -3473,7 +3355,6 @@ function moveLinesVertical(direction) {
   saveHistoryState(true);
   updateEditorUI();
   scheduleLiveLint();
-  broadcastSync("code");
 }
 
 codeInput.addEventListener("input", () => {
@@ -3483,7 +3364,6 @@ codeInput.addEventListener("input", () => {
   updateEditorUI();
   triggerAutocomplete(false);
   scheduleLiveLint();
-  broadcastSync("code");
   if (findBar.classList.contains("open")) refreshFindMatches(false);
 });
 codeInput.addEventListener("click", () => { rememberCursorPosition(); hideAutocomplete(); updateEditorUI(); });
@@ -3590,7 +3470,6 @@ codeInput.addEventListener("keydown", (e) => {
       rememberCursorPosition();
       saveHistoryState(true);
       updateEditorUI();
-      broadcastSync("code");
       return;
     }
   }
@@ -3620,7 +3499,6 @@ codeInput.addEventListener("keydown", (e) => {
     rememberCursorPosition();
     saveHistoryState(true);
     updateEditorUI();
-    broadcastSync("code");
     return;
   }
 
@@ -3640,7 +3518,6 @@ codeInput.addEventListener("keydown", (e) => {
     rememberCursorPosition();
     saveHistoryState(true);
     updateEditorUI();
-    broadcastSync("code");
     return;
   }
 
@@ -3689,7 +3566,6 @@ codeInput.addEventListener("keydown", (e) => {
     rememberCursorPosition();
     saveHistoryState(true);
     updateEditorUI();
-    broadcastSync("code");
   }
 });
 
@@ -3708,7 +3584,6 @@ function clearEditorField(alsoClearAllIde = false) {
     saveHistoryState(true);
     runLiveLintNow();
     updateEditorUI();
-    broadcastSync("code");
   }
   if (alsoClearAllIde) {
     stdinInput.value = "";
@@ -3718,7 +3593,6 @@ function clearEditorField(alsoClearAllIde = false) {
     statusBadge.className = "status-pill status-idle";
     statusBadge.textContent = "Очищено";
     persistTabs();
-    broadcastSync("stdin");
   }
   codeInput.focus();
 }
@@ -3738,7 +3612,6 @@ resetMainBtn.addEventListener("click", () => {
   saveHistoryState(true);
   runLiveLintNow();
   updateEditorUI();
-  broadcastSync("code");
 });
 
 clearConsoleBtn.addEventListener("click", () => {
@@ -3804,8 +3677,8 @@ document.querySelectorAll(".chip[data-construct]").forEach(btn => {
 // PYODIDE (CPYTHON 3.12.7 WEBASSEMBLY В БРАУЗЕРЕ)
 // ============================================================================
 const PYODIDE_CDN_CANDIDATES = [
-  "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/",
-  "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/"
+  "https://cdn.jsdelivr.net/pyodide/v0.27.5/full/",
+  "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/"
 ];
 let pyodideInstance = null;
 let pyodideLoadPromise = null;
@@ -3940,9 +3813,10 @@ def _run_user_code(src, lines_json):
         except Exception:
             pass
 
-    old_out, old_err, old_in = sys.stdout, sys.stderr, builtins.input
+    old_out, old_err, old_in, old_sys_in = sys.stdout, sys.stderr, builtins.input, sys.stdin
     sys.stdout = out_buf
     sys.stderr = err_buf
+    sys.stdin = io.StringIO("\\n".join(lines))
     builtins.input = _custom_input
     ns = {"__name__": "__main__"}
     tracemalloc.start()
@@ -3979,7 +3853,7 @@ def _run_user_code(src, lines_json):
         })
     finally:
         tracemalloc.stop()
-        sys.stdout, sys.stderr, builtins.input = old_out, old_err, old_in
+        sys.stdout, sys.stderr, builtins.input, sys.stdin = old_out, old_err, old_in, old_sys_in
         if plt_mod is not None and old_show is not None:
             plt_mod.show = old_show
 `;
@@ -4022,61 +3896,8 @@ def _run_user_code(src, lines_json):
 }
 
 // ============================================================================
-// ВЫПОЛНЕНИЕ PYTHON: LAN SERVER / CLOUD / OFFLINE
+// ВЫПОЛНЕНИЕ PYTHON: CLOUD / OFFLINE
 // ============================================================================
-function getLanServerBaseUrl() {
-  if (connectedBaseUrl) return connectedBaseUrl;
-  const typed = (typeof clientHostInput !== "undefined" && clientHostInput && clientHostInput.value.trim()) ? clientHostInput.value.trim() : "";
-  if (typed) {
-    return /^https?:\/\//i.test(typed) ? typed.replace(/\/+$/, "") : `http://${typed.replace(/\/+$/, "")}`;
-  }
-  if (typeof window !== "undefined" && window.location && /^https?:$/i.test(window.location.protocol)) {
-    return window.location.origin;
-  }
-  return "";
-}
-
-async function runViaLanPython(code, stdin) {
-  const baseUrl = getLanServerBaseUrl();
-  if (!baseUrl) throw new Error("Адрес локального сервера python_studio_server.py не задан.");
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 8000);
-  try {
-    const headers = { "Content-Type": "application/json" };
-    const tok = (typeof getActiveLanToken === "function") ? getActiveLanToken() : "";
-    if (tok) headers["X-IDE-Token"] = tok;
-    const res = await fetch(`${baseUrl}/api/run`, {
-      method: "POST",
-      signal: ctrl.signal,
-      headers,
-      body: JSON.stringify({ code, stdin })
-    });
-    if (!res.ok) throw new Error(`LAN Server HTTP ${res.status}`);
-    const data = await res.json();
-    if (!data.ok) {
-      const errText = data.stderr || data.error || "Ошибка выполнения Python.";
-      const match = errText.match(/line (\d+)/i);
-      if (match) errorLineNum = parseInt(match[1], 10);
-      updateEditorUI();
-      return {
-        ok: false,
-        engine: data.interpreter || "Системный Python 3 (LAN)",
-        output: errText,
-        memoryBytes: null
-      };
-    }
-    const combined = [data.stdout, data.stderr].filter(Boolean).join("\n") || "(Скрипт завершился с кодом 0 без вывода)";
-    return {
-      ok: true,
-      engine: data.interpreter || "Системный Python 3 (LAN)",
-      output: combined,
-      memoryBytes: typeof data.memoryBytes === "number" ? data.memoryBytes : (new Blob([code, stdin, combined]).size + 16384)
-    };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function runViaGodboltPython(code, stdin) {
   const candidates = [
     { id: "python315", label: "Python 3.15 (Compiler Explorer)" },
@@ -4190,7 +4011,11 @@ function checkBalancedDelimitersPy(pyCode) {
     if (ch === '"' || ch === "'") {
       const quote = ch, startLine = line; i++;
       while (i < n && pyCode[i] !== quote) {
-        if (pyCode[i] === "\\") { i += 2; continue; }
+        if (pyCode[i] === "\\") {
+          if (pyCode[i + 1] === "\n") line++;
+          i += 2;
+          continue;
+        }
         if (pyCode[i] === "\n") return { line: startLine, message: `Незакрытый строковый литерал (${quote}) на строке ${startLine}` };
         i++;
       }
@@ -4303,6 +4128,7 @@ function convertPyFStringContent(inner) {
       continue;
     }
     if (inner[i] === "`") out += "\\`";
+    else if (inner[i] === "$" && inner[i + 1] === "{") out += "\\$";
     else out += inner[i];
     i++;
   }
@@ -4324,6 +4150,20 @@ function extractPyLiteralsAndComments(pyCode) {
       (pyCode[i + 2] === '"' || pyCode[i + 2] === "'");
     if (isF1 || isF2) {
       const qIdx = isF2 ? i + 2 : i + 1;
+      const q3 = pyCode.slice(qIdx, qIdx + 3);
+      if (q3 === '"' + '"' + '"' || q3 === "'" + "'" + "'") {
+        let j = qIdx + 3, inner = "";
+        while (j < n && pyCode.slice(j, j + 3) !== q3) {
+          if (pyCode[j] === "\\") { inner += pyCode.slice(j, j + 2); j += 2; continue; }
+          inner += pyCode[j]; j++;
+        }
+        if (j < n) j += 3;
+        const id = literals.length;
+        literals.push({ isF: true, raw: inner });
+        out += `__PY_LIT_${id}__`;
+        i = j;
+        continue;
+      }
       const q = pyCode[qIdx];
       let j = qIdx + 1, inner = "";
       while (j < n && pyCode[j] !== q && pyCode[j] !== "\n") {
@@ -4354,16 +4194,17 @@ function extractPyLiteralsAndComments(pyCode) {
     }
     if (pyCode[i] === '"' || pyCode[i] === "'" || (/[rRbBuU]/.test(pyCode[i]) && (pyCode[i + 1] === '"' || pyCode[i + 1] === "'"))) {
       const hasPrefix = /[rRbBuU]/.test(pyCode[i]) && (pyCode[i + 1] === '"' || pyCode[i + 1] === "'");
+      const isRaw = hasPrefix && (pyCode[i] === "r" || pyCode[i] === "R");
       const qIdx = hasPrefix ? i + 1 : i;
       const q = pyCode[qIdx];
-      let j = qIdx + 1, lit = q;
+      let j = qIdx + 1, rawBody = "";
       while (j < n && pyCode[j] !== q && pyCode[j] !== "\n") {
-        if (pyCode[j] === "\\") { lit += pyCode.slice(j, j + 2); j += 2; continue; }
-        lit += pyCode[j]; j++;
+        if (pyCode[j] === "\\") { rawBody += pyCode.slice(j, j + 2); j += 2; continue; }
+        rawBody += pyCode[j]; j++;
       }
-      if (j < n && pyCode[j] === q) { lit += q; j++; }
+      if (j < n && pyCode[j] === q) j++;
       const id = literals.length;
-      literals.push({ isF: false, val: lit });
+      literals.push({ isF: false, val: isRaw ? JSON.stringify(rawBody) : (q + rawBody + q) });
       out += `__PY_LIT_${id}__`;
       i = j;
       continue;
@@ -4685,10 +4526,52 @@ function transformPyExpr(expr) {
   s = transformListComprehensions(s);
   s = transformBracesPy(s);
 
-  const ternMatch = s.match(/^(.+?)\s+if\s+(.+?)\s+else\s+(.+)$/);
-  if (ternMatch && !/\bfor\b/.test(s)) {
-    s = `((${transformPyExpr(ternMatch[2])}) ? (${transformPyExpr(ternMatch[1])}) : (${transformPyExpr(ternMatch[3])}))`;
+  function transformPyTernaries(str) {
+    if (!/\bif\b/.test(str) || !/\belse\b/.test(str)) return str;
+    // First transform any ternary inside balanced (...) groups (like function arguments)
+    let res = "";
+    let i = 0;
+    while (i < str.length) {
+      if (str[i] === "(") {
+        const closeIdx = findMatchingDelim(str, i, "(", ")");
+        if (closeIdx !== -1) {
+          const inner = str.slice(i + 1, closeIdx);
+          const args = splitTopLevelCommas(inner).map(a => transformPyTernaries(a));
+          res += "(" + args.join(",") + ")";
+          i = closeIdx + 1;
+          continue;
+        }
+      }
+      res += str[i++];
+    }
+    // Then check top-level ternary: thenExpr if condExpr else elseExpr
+    let d = 0, ifIdx = -1, elseIdx = -1;
+    for (let k = 0; k < res.length; k++) {
+      const ch = res[k];
+      if (ch === "(" || ch === "[" || ch === "{") d++;
+      else if (ch === ")" || ch === "]" || ch === "}") d = Math.max(0, d - 1);
+      else if (d === 0) {
+        if (ifIdx === -1 && /^\s+if\s+/.test(res.slice(k))) {
+          ifIdx = k;
+        } else if (ifIdx !== -1 && elseIdx === -1 && /^\s+else\s+/.test(res.slice(k))) {
+          elseIdx = k;
+          break;
+        }
+      }
+    }
+    if (ifIdx !== -1 && elseIdx !== -1) {
+      const thenPart = res.slice(0, ifIdx).trim();
+      const ifLen = res.slice(ifIdx).match(/^\s+if\s+/)[0].length;
+      const condPart = res.slice(ifIdx + ifLen, elseIdx).trim();
+      const elseLen = res.slice(elseIdx).match(/^\s+else\s+/)[0].length;
+      const elsePart = res.slice(elseIdx + elseLen).trim();
+      if (thenPart && condPart && elsePart) {
+        return `((${transformPyExpr(condPart)}) ? (${transformPyExpr(thenPart)}) : (${transformPyExpr(elsePart)}))`;
+      }
+    }
+    return res;
   }
+  s = transformPyTernaries(s);
 
   s = s.replace(/\[\s*([^\[\],]+)\s*\]\s*\*\s*\(([^)]+)\)/g, "new Array($2).fill($1)");
   s = s.replace(/\[\s*([^\[\],]+)\s*\]\s*\*\s*([A-Za-z0-9_]+)/g, "new Array($2).fill($1)");
@@ -4719,9 +4602,10 @@ function transformPyExpr(expr) {
        .replace(/\bNone\b/g, "null")
        .replace(/\band\b/g, "&&")
        .replace(/\bor\b/g, "||")
-       .replace(/\bnot\s+/g, "!")
        .replace(/\bis\s+not\b/g, "!==")
-       .replace(/\bis\b/g, "===");
+       .replace(/\bis\b/g, "===")
+       .replace(/\bnot\s+/g, "!")
+       .replace(/\bnot(?=\()/g, "!");
 
   s = replaceBalancedMethodCalls(s, "join", (recv, arg) => `Array.from(${arg}).join(${recv})`);
   s = replaceBalancedMethodCalls(s, "extend", (recv, arg) => `${recv}.push(...(${arg}))`);
@@ -4729,6 +4613,7 @@ function transformPyExpr(expr) {
   s = replaceBalancedMethodCalls(s, "count", (recv, arg) => `__pyCount(${recv}, ${arg})`);
   s = replaceBalancedMethodCalls(s, "remove", (recv, arg) => `__pyRemove(${recv}, ${arg})`);
   s = replaceBalancedMethodCalls(s, "insert", (recv, arg) => `__pyInsert(${recv}, ${arg})`);
+  s = replaceBalancedMethodCalls(s, "pop", (recv, arg) => arg.trim() ? `__pyPop(${recv}, ${arg})` : `${recv}.pop()`);
 
   s = s.replace(/([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\.keys\s*\(\s*\)/g, "Object.keys($1)")
        .replace(/([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\.values\s*\(\s*\)/g, "Object.values($1)")
@@ -4846,17 +4731,29 @@ function buildTranspiledPythonJs(pyCode, opts = false) {
   const useAsyncInput = interactiveInput && /\binput\s*\(/.test(cleanCode);
   const asyncFnNames = useAsyncInput ? collectAsyncFunctionNames(logicalLines) : new Set();
 
+  function wrapAwaitCalls(line, fnName) {
+    const re = new RegExp(`(?<!await\\s)(?<!function\\s)(?<!def\\s)\\b${fnName}\\s*\\(`, "g");
+    let res = "";
+    let last = 0;
+    let m;
+    while ((m = re.exec(line)) !== null) {
+      const openIdx = m.index + m[0].length - 1;
+      const closeIdx = findMatchingDelim(line, openIdx, "(", ")");
+      if (closeIdx === -1) continue;
+      res += line.slice(last, m.index) + `(await ${line.slice(m.index, closeIdx + 1)})`;
+      last = closeIdx + 1;
+      re.lastIndex = last;
+    }
+    res += line.slice(last);
+    return res;
+  }
+
   function injectAwaits(jsLine) {
     if (!useAsyncInput) return jsLine;
-    let out = jsLine.replace(/(?<!await\s)(?<!function\s)\binput\s*\(/g, "(await input(");
-    // Balance parens for (await input(...)
-    if (out !== jsLine) {
-      out = jsLine.replace(/(?<!await\s)(?<!function\s)\binput\s*\(/g, "await input(");
-    }
+    let out = wrapAwaitCalls(jsLine, "input");
     for (const fnName of asyncFnNames) {
       if (fnName === "__init__") continue;
-      const re = new RegExp(`(?<!await\\s)(?<!function\\s)(?<!def\\s)\\b(${fnName})\\s*\\(`, "g");
-      out = out.replace(re, "await $1(");
+      out = wrapAwaitCalls(out, fnName);
     }
     return out;
   }
@@ -4865,6 +4762,10 @@ function buildTranspiledPythonJs(pyCode, opts = false) {
   const blockTypeStack = ["root"];
   const funcScopeStack = [new Set()];
   const classNames = new Set();
+  for (const item of logicalLines) {
+    const cm = item.text.trim().match(/^class\s+([A-Za-z_]\w*)(?:\s*\([^)]*\))?\s*:$/);
+    if (cm) classNames.add(cm[1]);
+  }
   const jsLines = [];
   let pendingIndent = false;
   let pendingDecorator = null;
@@ -4956,7 +4857,10 @@ function buildTranspiledPythonJs(pyCode, opts = false) {
             const pName = p.slice(0, eq).split(":")[0].trim();
             return `${pName} = ${transformPyExpr(p.slice(eq + 1).trim())}`;
           }
-          return p.split(":")[0].trim();
+          const noType = p.split(":")[0].trim();
+          if (noType.startsWith("**")) return noType.slice(2) + " = {}";
+          if (noType.startsWith("*")) return "..." + noType.slice(1);
+          return noType;
         });
 
       const paramNames = cleanParams.map(p => p.split("=")[0].trim());
@@ -5149,6 +5053,14 @@ function buildTranspiledPythonJs(pyCode, opts = false) {
     if (debugMode && /^return\b/.test(trimmed)) {
       jsLines.push(makeTraceLine(lineNum, currentScope));
     }
+    const retM = stmt.match(/^return\s+(.+)$/);
+    if (retM) {
+      const retParts = splitTopLevelCommas(retM[1]);
+      if (retParts.length > 1) {
+        jsLines.push(`return [${retParts.map(p => injectAwaits(transformPyExpr(p.trim()))).join(", ")}];`);
+        continue;
+      }
+    }
     jsLines.push(injectAwaits(transformPyExpr(stmt)) + ";");
     if (debugMode && !/^(?:return|break|continue)\b/.test(trimmed)) {
       jsLines.push(makeTraceLine(lineNum, currentScope));
@@ -5311,6 +5223,20 @@ function buildTranspiledPythonJs(pyCode, opts = false) {
       arr.splice(i, 0, val);
     }
 
+    function __pyPop(obj, idx) {
+      if (Array.isArray(obj)) {
+        const i = idx < 0 ? obj.length + idx : idx;
+        if (i < 0 || i >= obj.length) throw new Error("IndexError: pop index out of range");
+        return obj.splice(i, 1)[0];
+      }
+      if (obj && typeof obj === "object") {
+        const val = obj[idx];
+        delete obj[idx];
+        return val;
+      }
+      return undefined;
+    }
+
     function __pyTitle(s) {
       return String(s).replace(/\\b\\w/g, c => c.toUpperCase());
     }
@@ -5423,6 +5349,7 @@ function buildTranspiledPythonJs(pyCode, opts = false) {
     }
 
     function str(v = "") { return __pyStr(v); }
+    function repr(v) { return __pyRepr(v); }
     function bool(v) { return Boolean(v && (!(Array.isArray(v)) || v.length > 0)); }
     function list(it = []) { const a = Array.from(it); __allocBytes += a.length * 8 + 24; return a; }
     function set(it = []) { return new Set(it); }
@@ -5453,8 +5380,16 @@ function buildTranspiledPythonJs(pyCode, opts = false) {
       return Math.pow(a, b);
     }
     function sum(arr, start = 0) { return Array.from(arr).reduce((a, b) => a + b, start); }
-    function min(...args) { const a = (args.length === 1 && Array.isArray(args[0])) ? args[0] : args; return Math.min(...a); }
-    function max(...args) { const a = (args.length === 1 && Array.isArray(args[0])) ? args[0] : args; return Math.max(...a); }
+    function min(...args) {
+      const a = (args.length === 1 && Array.isArray(args[0])) ? args[0] : args;
+      if (!a.length) throw new Error("ValueError: min() arg is an empty sequence");
+      return a.reduce((best, cur) => (cur < best ? cur : best));
+    }
+    function max(...args) {
+      const a = (args.length === 1 && Array.isArray(args[0])) ? args[0] : args;
+      if (!a.length) throw new Error("ValueError: max() arg is an empty sequence");
+      return a.reduce((best, cur) => (cur > best ? cur : best));
+    }
     function sorted(arr, reverse = false, keyFn = null) {
       const copy = [...Array.from(arr)];
       return copy.sort((a, b) => {
@@ -5730,7 +5665,6 @@ async function runCode() {
       setMemoryUsage(resLocal.memoryBytes);
       setProgramOutput(resLocal.output || "(Скрипт завершился без вывода)", false);
       persistTabs();
-      broadcastSync("output", { output: consoleOutput.textContent, status: statusBadge.textContent, mem: memoryBadge.textContent });
       return;
     }
 
@@ -5742,19 +5676,6 @@ async function runCode() {
       setMemoryUsage(resPy.memoryBytes);
       setProgramOutput(resPy.output, !resPy.ok);
       persistTabs();
-      broadcastSync("output", { output: consoleOutput.textContent, status: statusBadge.textContent, mem: memoryBadge.textContent });
-      return;
-    }
-
-    if (mode === "lan_py") {
-      const resLan = await runViaLanPython(code, stdin);
-      const ms = Math.round(performance.now() - t0);
-      statusBadge.className = "status-pill " + (resLan.ok ? "status-ok" : "status-err");
-      statusBadge.textContent = `${resLan.ok ? "Успешно" : "Ошибка"} (${ms} мс • ${resLan.engine})`;
-      setMemoryUsage(resLan.memoryBytes);
-      setProgramOutput(resLan.output, !resLan.ok);
-      persistTabs();
-      broadcastSync("output", { output: consoleOutput.textContent, status: statusBadge.textContent, mem: memoryBadge.textContent });
       return;
     }
 
@@ -5767,7 +5688,6 @@ async function runCode() {
         setMemoryUsage(res1.memoryBytes || null, res1.ok ? "(оценка)" : "");
         setProgramOutput(res1.output, !res1.ok);
         persistTabs();
-        broadcastSync("output", { output: consoleOutput.textContent, status: statusBadge.textContent, mem: memoryBadge.textContent });
         return;
       } catch (_) {
         const res2 = await runViaWandboxPython(code, stdin);
@@ -5777,26 +5697,11 @@ async function runCode() {
         setMemoryUsage(res2.memoryBytes || null, res2.ok ? "(оценка)" : "");
         setProgramOutput(res2.output, !res2.ok);
         persistTabs();
-        broadcastSync("output", { output: consoleOutput.textContent, status: statusBadge.textContent, mem: memoryBadge.textContent });
         return;
       }
     }
 
-    // Режим AUTO: LAN (только если подключён) -> Pyodide CPython WASM -> Офлайн-движок
-    if (connectedBaseUrl) {
-      try {
-        const resLanAuto = await runViaLanPython(code, stdin);
-        const ms = Math.round(performance.now() - t0);
-        statusBadge.className = "status-pill " + (resLanAuto.ok ? "status-ok" : "status-err");
-        statusBadge.textContent = `${resLanAuto.ok ? "Успешно" : "Ошибка"} (${ms} мс • ${resLanAuto.engine})`;
-        setMemoryUsage(resLanAuto.memoryBytes);
-        setProgramOutput(resLanAuto.output, !resLanAuto.ok);
-        persistTabs();
-        broadcastSync("output", { output: consoleOutput.textContent, status: statusBadge.textContent, mem: memoryBadge.textContent });
-        return;
-      } catch (_) {}
-    }
-
+    // Режим AUTO: Pyodide CPython WASM -> Офлайн-движок
     const usesPy315Features = /(?:^|\n)\s*lazy\s+(?:import|from)\b|\bfrozendict\s*\(|\bsentinel\s*\(|\[\s*\*[^\]]+\bfor\b/.test(code);
     try {
       const resPy = await runViaPyodide(code, stdin);
@@ -5809,7 +5714,6 @@ async function runCode() {
       setMemoryUsage(resPy.memoryBytes);
       setProgramOutput(resPy.output, !resPy.ok);
       persistTabs();
-      broadcastSync("output", { output: consoleOutput.textContent, status: statusBadge.textContent, mem: memoryBadge.textContent });
       return;
     } catch (_) {
       // Фолбэк на быстрый встроенный офлайн-движок (с поддержкой синтаксиса 3.15)
@@ -5822,8 +5726,8 @@ async function runCode() {
     setMemoryUsage(resFallback.memoryBytes);
     setProgramOutput(resFallback.output || "(Скрипт завершился без вывода)", false);
     persistTabs();
-    broadcastSync("output", { output: consoleOutput.textContent, status: statusBadge.textContent, mem: memoryBadge.textContent });
   } catch (err) {
+    if (runAborted) return;
     if (err && err.lineNum) { errorLineNum = err.lineNum; updateEditorUI(); }
     statusBadge.className = "status-pill status-err";
     statusBadge.textContent = "Ошибка выполнения";
@@ -5853,8 +5757,6 @@ templateSelect.addEventListener("change", () => {
     saveHistoryState(true);
     runLiveLintNow();
     updateEditorUI();
-    broadcastSync("code");
-    broadcastSync("stdin");
     try {
       const preview = runLocalPythonSync(tpl.code, tpl.stdin);
       statusBadge.className = "status-pill status-ok";
@@ -5880,409 +5782,6 @@ document.getElementById("downloadBtn").addEventListener("click", () => {
   a.download = tab ? tab.name : "main.py";
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-});
-
-// =========================================================================
-// ЛОКАЛЬНАЯ СЕТЬ: СЕРВЕР (python_studio_server.py) И ПОДКЛЮЧЕНИЕ КЛИЕНТА
-// =========================================================================
-const lanBtn = document.getElementById("lanBtn");
-const lanModal = document.getElementById("lanModal");
-const closeLanModalBtn = document.getElementById("closeLanModalBtn");
-const tabServerBtn = document.getElementById("tabServerBtn");
-const tabClientBtn = document.getElementById("tabClientBtn");
-const paneServer = document.getElementById("paneServer");
-const paneClient = document.getElementById("paneClient");
-const serverPortInput = document.getElementById("serverPortInput");
-const serverRoomInput = document.getElementById("serverRoomInput");
-const serverTokenInput = document.getElementById("serverTokenInput");
-const downloadServerBtn = document.getElementById("downloadServerBtn");
-const toggleHostBroadcastBtn = document.getElementById("toggleHostBroadcastBtn");
-const serverCmdHint = document.getElementById("serverCmdHint");
-const clientHostInput = document.getElementById("clientHostInput");
-const clientRoomInput = document.getElementById("clientRoomInput");
-const clientTokenInput = document.getElementById("clientTokenInput");
-function getActiveLanToken() {
-  return (netRole === "host" ? serverTokenInput.value : clientTokenInput.value).trim();
-}
-const clientSyncRunCheck = document.getElementById("clientSyncRunCheck");
-const connectClientBtn = document.getElementById("connectClientBtn");
-const disconnectClientBtn = document.getElementById("disconnectClientBtn");
-const clientNetStatus = document.getElementById("clientNetStatus");
-const netLog = document.getElementById("netLog");
-
-const CLIENT_ID = "cli_" + Math.random().toString(36).slice(2, 10);
-let netRole = "none";
-let broadcastChan = null;
-let lanPollTimer = null;
-let connectedBaseUrl = "";
-let suppressOutgoingSync = false;
-
-function appendNetLog(msg) {
-  const time = new Date().toLocaleTimeString();
-  netLog.textContent += `\n[${time}] ${msg}`;
-  netLog.scrollTop = netLog.scrollHeight;
-}
-
-lanBtn.addEventListener("click", () => lanModal.classList.add("open"));
-closeLanModalBtn.addEventListener("click", () => lanModal.classList.remove("open"));
-lanModal.addEventListener("click", (e) => { if (e.target === lanModal) lanModal.classList.remove("open"); });
-
-function switchLanTab(tab) {
-  const isSrv = tab === "server";
-  tabServerBtn.classList.toggle("active", isSrv);
-  tabClientBtn.classList.toggle("active", !isSrv);
-  paneServer.classList.toggle("active", isSrv);
-  paneClient.classList.toggle("active", !isSrv);
-}
-tabServerBtn.addEventListener("click", () => switchLanTab("server"));
-tabClientBtn.addEventListener("click", () => switchLanTab("client"));
-
-function updateServerCmdHint() {
-  const p = serverPortInput.value || "8085";
-  const tok = serverTokenInput.value.trim();
-  const tokArg = tok ? ` --token "${tok.replace(/"/g, '\"')}"` : "";
-  serverCmdHint.textContent =
-`1. Положите HTML-файл IDE и python_studio_server.py в одну папку.
-2. Запустите в терминале: python3 python_studio_server.py --port ${p}${tokArg}
-3. Клиенты в локальной сети открывают: http://<IP-вашего-ПК>:${p}`;
-}
-serverPortInput.addEventListener("input", updateServerCmdHint);
-serverTokenInput.addEventListener("input", updateServerCmdHint);
-
-downloadServerBtn.addEventListener("click", () => {
-  const port = Number(serverPortInput.value) || 8085;
-  const defToken = serverTokenInput.value.trim().replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-  const pyServerCode = `#!/usr/bin/env python3
-"""
-Python Studio IDE v1.5 — Локальный LAN-сервер совместной работы и запуска Python 3
-Запуск: python3 python_studio_server.py --port ${port}${defToken ? ` --token "${defToken}"` : ""}
-Опции безопасности: --token <SECRET>, --allow-origin <ORIGIN>, --no-exec
-"""
-import argparse, hmac, json, os, socket, subprocess, sys, tempfile
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-
-ROOMS = {}
-SERVER_TOKEN = ""
-ALLOW_ORIGIN = ""
-ALLOW_EXEC = True
-
-def get_lan_ip():
-    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    try:
-        s.connect(("8.8.8.8", 80))
-        return s.getsockname()[0]
-    except Exception:
-        return "127.0.0.1"
-    finally:
-        s.close()
-
-def find_ide_html():
-    candidates = [f for f in sorted(os.listdir(".")) if f.lower().endswith(".html")]
-    for fname in candidates:
-        low = fname.lower()
-        if "python_studio" in low or low.startswith("ide_v"):
-            return "/" + fname
-    return ("/" + candidates[0]) if candidates else None
-
-class PyIdeLanHandler(SimpleHTTPRequestHandler):
-    def end_headers(self):
-        origin = self.headers.get("Origin", "")
-        if ALLOW_ORIGIN:
-            self.send_header("Access-Control-Allow-Origin", ALLOW_ORIGIN)
-        elif origin:
-            self.send_header("Access-Control-Allow-Origin", origin)
-            self.send_header("Vary", "Origin")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-IDE-Token")
-        super().end_headers()
-
-    def _check_auth(self):
-        if not SERVER_TOKEN:
-            return True
-        provided = self.headers.get("X-IDE-Token", "")
-        if hmac.compare_digest(provided, SERVER_TOKEN):
-            return True
-        self.send_response(401)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.end_headers()
-        self.wfile.write(json.dumps({"ok": False, "error": "Unauthorized: неверный или отсутствует X-IDE-Token"}).encode("utf-8"))
-        return False
-
-    def do_OPTIONS(self):
-        self.send_response(204)
-        self.end_headers()
-
-    def do_GET(self):
-        if self.path.startswith("/api/state"):
-            if not self._check_auth():
-                return
-            room = "py-room-1"
-            if "room=" in self.path:
-                room = self.path.split("room=", 1)[1].split("&", 1)[0]
-            state = ROOMS.get(room, {"version": 0, "sender": "", "code": "", "stdin": "", "output": ""})
-            body = json.dumps(state, ensure_ascii=False).encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(body)
-            return
-        if self.path == "/":
-            ide_file = find_ide_html()
-            if ide_file:
-                self.path = ide_file
-        return super().do_GET()
-
-    def do_POST(self):
-        if self.path.startswith("/api/run"):
-            if not self._check_auth():
-                return
-            if not ALLOW_EXEC:
-                self.send_response(403)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.end_headers()
-                self.wfile.write(json.dumps({"ok": False, "error": "Выполнение кода отключено флагом --no-exec"}).encode("utf-8"))
-                return
-            length = min(int(self.headers.get("Content-Length", "0")), 1_048_576)
-            raw = self.rfile.read(length).decode("utf-8")
-            data = json.loads(raw)
-            code = data.get("code", "")
-            stdin_data = data.get("stdin", "")
-            with tempfile.TemporaryDirectory() as tmpdir:
-                script_path = os.path.join(tmpdir, "main.py")
-                with open(script_path, "w", encoding="utf-8") as f:
-                    f.write(code)
-                try:
-                    run_p = subprocess.run(
-                        [sys.executable, "-I", "-u", script_path],
-                        input=stdin_data,
-                        capture_output=True,
-                        text=True,
-                        timeout=5,
-                        cwd=tmpdir
-                    )
-                    py_ver = f"Системный Python {sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro} (LAN)"
-                    resp = {
-                        "ok": run_p.returncode == 0,
-                        "interpreter": py_ver,
-                        "stdout": run_p.stdout,
-                        "stderr": run_p.stderr.replace(script_path, "main.py"),
-                        "exitCode": run_p.returncode,
-                        "memoryBytes": len(code.encode("utf-8")) + len(run_p.stdout.encode("utf-8")) + 32768
-                    }
-                except subprocess.TimeoutExpired:
-                    resp = {
-                        "ok": False,
-                        "interpreter": "Системный Python 3 (LAN)",
-                        "stderr": "TimeoutError: превышен лимит времени выполнения (5 сек)."
-                    }
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(json.dumps(resp, ensure_ascii=False).encode("utf-8"))
-            return
-
-        if self.path.startswith("/api/update"):
-            if not self._check_auth():
-                return
-            length = min(int(self.headers.get("Content-Length", "0")), 1_048_576)
-            raw = self.rfile.read(length).decode("utf-8")
-            data = json.loads(raw)
-            room = data.get("room", "py-room-1")
-            cur = ROOMS.setdefault(room, {"version": 0, "sender": "", "code": "", "stdin": "", "output": ""})
-            cur["sender"] = data.get("sender", "")
-            for k in ("code", "stdin", "output"):
-                if k in data and data[k] is not None:
-                    cur[k] = data[k]
-            cur["version"] += 1
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(json.dumps({"ok": True, "version": cur["version"]}).encode("utf-8"))
-            return
-        self.send_response(404)
-        self.end_headers()
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=${port})
-    parser.add_argument("--token", type=str, default="${defToken}", help="Секретный токен для заголовка X-IDE-Token")
-    parser.add_argument("--allow-origin", type=str, default="", help="Разрешённый Origin для CORS")
-    parser.add_argument("--no-exec", action="store_true", help="Отключить удалённый запуск /api/run (только синхронизация)")
-    args = parser.parse_args()
-    SERVER_TOKEN = args.token
-    ALLOW_ORIGIN = args.allow_origin
-    ALLOW_EXEC = not args.no_exec
-    ip = get_lan_ip()
-    print("Python Studio IDE v1.5 LAN Server запущен:")
-    print(f"  Локально:         http://127.0.0.1:{args.port}")
-    print(f"  В локальной сети: http://{ip}:{args.port}")
-    if SERVER_TOKEN:
-        print("  Защита токеном:   включена (X-IDE-Token)")
-    if not ALLOW_EXEC:
-        print("  Режим /api/run:   отключён (--no-exec)")
-    ThreadingHTTPServer(("0.0.0.0", args.port), PyIdeLanHandler).serve_forever()
-`;
-  const blob = new Blob([pyServerCode], { type: "text/x-python;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "python_studio_server.py";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  appendNetLog(`Скачан сервер python_studio_server.py (порт ${port}).`);
-});
-
-function broadcastSync(kind, extra = null) {
-  if (suppressOutgoingSync || netRole === "none") return;
-  const room = netRole === "host" ? (serverRoomInput.value.trim() || "py-room-1") : (clientRoomInput.value.trim() || "py-room-1");
-  const payload = { room, sender: CLIENT_ID, kind, code: codeInput.value, stdin: stdinInput.value, extra, ts: Date.now() };
-
-  if (broadcastChan) { try { broadcastChan.postMessage(payload); } catch (_) {} }
-  if (connectedBaseUrl) {
-    try {
-      const headers = { "Content-Type": "application/json" };
-      const tok = getActiveLanToken();
-      if (tok) headers["X-IDE-Token"] = tok;
-      fetch(`${connectedBaseUrl}/api/update`, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          room,
-          sender: CLIENT_ID,
-          code: kind === "code" ? payload.code : undefined,
-          stdin: kind === "stdin" ? payload.stdin : undefined,
-          output: kind === "output" && extra ? extra.output : undefined
-        })
-      }).catch(() => {});
-    } catch (_) {}
-  }
-}
-
-function applyIncomingSync(data) {
-  if (!data || data.sender === CLIENT_ID) return;
-  suppressOutgoingSync = true;
-  try {
-    if (typeof data.code === "string" && data.code !== codeInput.value) {
-      codeInput.value = data.code;
-      lastHighlightSig = null;
-      updateEditorUI();
-    }
-    if (typeof data.stdin === "string" && data.stdin !== stdinInput.value) {
-      stdinInput.value = data.stdin;
-      updateStdinBadge();
-    }
-    if (data.kind === "output" && data.extra && clientSyncRunCheck.checked) {
-      setProgramOutput(data.extra.output, false);
-      if (data.extra.status) statusBadge.textContent = data.extra.status;
-      if (data.extra.mem) memoryBadge.textContent = data.extra.mem;
-    } else if (typeof data.output === "string" && data.output && clientSyncRunCheck.checked) {
-      setProgramOutput(data.output, false);
-    }
-    persistTabs();
-  } finally {
-    suppressOutgoingSync = false;
-  }
-}
-
-function openBroadcastChannel(room) {
-  if (broadcastChan) { try { broadcastChan.close(); } catch (_) {} }
-  if (typeof BroadcastChannel === "undefined") return;
-  broadcastChan = new BroadcastChannel(`python_studio_lan_${room}`);
-  broadcastChan.onmessage = (ev) => {
-    const msg = ev.data;
-    if (!msg || msg.room !== room) return;
-    if (msg.kind === "hello" && netRole === "host") {
-      appendNetLog(`Подключился клиент в комнату "${room}". Отправка состояния...`);
-      broadcastSync("code");
-      broadcastSync("stdin");
-      return;
-    }
-    applyIncomingSync(msg);
-  };
-}
-
-toggleHostBroadcastBtn.addEventListener("click", () => {
-  if (netRole === "host") {
-    netRole = "none";
-    if (broadcastChan) { broadcastChan.close(); broadcastChan = null; }
-    toggleHostBroadcastBtn.textContent = "📡 Запустить локальную сессию (Хост)";
-    lanBtn.classList.remove("btn-lan-active");
-    lanBtn.textContent = "🌐 Сеть";
-    appendNetLog("Локальная хост-сессия остановлена.");
-    return;
-  }
-  const room = serverRoomInput.value.trim() || "py-room-1";
-  netRole = "host";
-  openBroadcastChannel(room);
-  toggleHostBroadcastBtn.textContent = "⏹ Остановить хост-сессию";
-  lanBtn.classList.add("btn-lan-active");
-  lanBtn.textContent = `🌐 Хост: ${room}`;
-  appendNetLog(`Хост-сессия "${room}" запущена.`);
-});
-
-function disconnectClient() {
-  if (lanPollTimer) { clearInterval(lanPollTimer); lanPollTimer = null; }
-  if (broadcastChan) { broadcastChan.close(); broadcastChan = null; }
-  connectedBaseUrl = "";
-  netRole = "none";
-  connectClientBtn.disabled = false;
-  disconnectClientBtn.disabled = true;
-  clientNetStatus.className = "status-pill status-idle";
-  clientNetStatus.textContent = "Отключён";
-  lanBtn.classList.remove("btn-lan-active");
-  lanBtn.textContent = "🌐 Сеть";
-  appendNetLog("Клиент отключён от сервера.");
-}
-
-disconnectClientBtn.addEventListener("click", disconnectClient);
-
-connectClientBtn.addEventListener("click", async () => {
-  const hostAddr = clientHostInput.value.trim();
-  const room = clientRoomInput.value.trim() || "py-room-1";
-
-  disconnectClient();
-  netRole = "client";
-  openBroadcastChannel(room);
-  if (broadcastChan) broadcastChan.postMessage({ room, kind: "hello" });
-
-  if (hostAddr) {
-    const normalized = /^https?:\/\//i.test(hostAddr) ? hostAddr.replace(/\/+$/, "") : `http://${hostAddr.replace(/\/+$/, "")}`;
-    connectedBaseUrl = normalized;
-    let lastVer = -1;
-    try {
-      const tok = getActiveLanToken();
-      const hdrs = tok ? { "X-IDE-Token": tok } : {};
-      const resp = await fetch(`${connectedBaseUrl}/api/state?room=${encodeURIComponent(room)}`, { headers: hdrs });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const st = await resp.json();
-      lastVer = st.version || 0;
-      if (lastVer > 0) applyIncomingSync(st);
-      appendNetLog(`Подключено к LAN-серверу ${connectedBaseUrl} (комната: ${room}).`);
-      lanPollTimer = setInterval(async () => {
-        try {
-          const r = await fetch(`${connectedBaseUrl}/api/state?room=${encodeURIComponent(room)}`, { headers: hdrs });
-          if (!r.ok) return;
-          const next = await r.json();
-          if (typeof next.version === "number" && next.version > lastVer) {
-            lastVer = next.version;
-            applyIncomingSync(next);
-          }
-        } catch (_) {}
-      }, 900);
-    } catch (err) {
-      connectedBaseUrl = "";
-      appendNetLog(`Не удалось подключиться к ${normalized} (${err.message}). Активна синхронизация вкладок.`);
-    }
-  } else {
-    appendNetLog(`Подключено к локальной хост-сессии "${room}" (внутри браузера).`);
-  }
-
-  connectClientBtn.disabled = true;
-  disconnectClientBtn.disabled = false;
-  clientNetStatus.className = "status-pill status-ok";
-  clientNetStatus.textContent = connectedBaseUrl ? "Подключён (LAN)" : "Подключён (Вкладки)";
-  lanBtn.classList.add("btn-lan-active");
-  lanBtn.textContent = `🌐 Клиент: ${room}`;
 });
 
 // =========================================================================
@@ -6361,24 +5860,47 @@ function appendReplLine(text, cls = "") {
   replHistory.scrollTop = replHistory.scrollHeight;
 }
 
+function toPyLiteral(v) {
+  if (v === null || v === undefined) return "None";
+  if (v === true) return "True";
+  if (v === false) return "False";
+  if (typeof v === "number") return String(v);
+  if (typeof v === "string") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(toPyLiteral).join(", ") + "]";
+  if (typeof v === "object") {
+    return "{" + Object.entries(v).map(([k, val]) => `${JSON.stringify(k)}: ${toPyLiteral(val)}`).join(", ") + "}";
+  }
+  return JSON.stringify(String(v));
+}
+
 function runOfflineReplCommand(cmd) {
   const trimmed = cmd.trim();
   if (!trimmed) return { ok: true, out: "" };
   const isStmt = /^(?:[A-Za-z_]\w*\s*=(?!=)|def\s+|class\s+|for\s+|while\s+|if\s+|import\s+|from\s+|print\s*\()/.test(trimmed);
   const wrapped = isStmt ? trimmed : `print(repr(${trimmed}))`;
-  const scopePrefix = Object.keys(offlineReplScope).map(k => `${k} = ${JSON.stringify(offlineReplScope[k])}`).join("\n");
+  const scopePrefix = Object.keys(offlineReplScope).map(k => `${k} = ${toPyLiteral(offlineReplScope[k])}`).join("\n");
   const fullSrc = (scopePrefix ? scopePrefix + "\n" : "") + wrapped;
-  const rt = buildTranspiledPythonJs(fullSrc.replace(/\brepr\(/g, "str("), false);
+  const rt = buildTranspiledPythonJs(fullSrc, false);
   const res = new Function("__stdinRaw", rt)("");
   const assignM = trimmed.match(/^([A-Za-z_]\w*)\s*=(?!=)(.+)$/);
   if (assignM) {
     try {
-      const valRt = buildTranspiledPythonJs((scopePrefix ? scopePrefix + "\n" : "") + `print(${assignM[2].trim()})`, false);
+      const valRt = buildTranspiledPythonJs((scopePrefix ? scopePrefix + "\n" : "") + `print(repr(${assignM[2].trim()}))`, false);
       const valOut = new Function("__stdinRaw", valRt)("").out.trim();
       if (/^-?\d+(\.\d+)?$/.test(valOut)) offlineReplScope[assignM[1]] = Number(valOut);
       else if (valOut === "True") offlineReplScope[assignM[1]] = true;
       else if (valOut === "False") offlineReplScope[assignM[1]] = false;
-      else offlineReplScope[assignM[1]] = valOut;
+      else if (valOut === "None") offlineReplScope[assignM[1]] = null;
+      else if ((valOut.startsWith("'") && valOut.endsWith("'")) || (valOut.startsWith('"') && valOut.endsWith('"'))) {
+        offlineReplScope[assignM[1]] = valOut.slice(1, -1);
+      } else {
+        try {
+          const jsonReady = valOut.replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false").replace(/\bNone\b/g, "null").replace(/'/g, '"');
+          offlineReplScope[assignM[1]] = JSON.parse(jsonReady);
+        } catch (_) {
+          offlineReplScope[assignM[1]] = valOut;
+        }
+      }
     } catch (_) {}
   }
   return { ok: true, out: res.out };
@@ -6412,7 +5934,7 @@ def _eval_repl(line):
         except SyntaxError:
             code = compile(line, "<repl>", "exec")
             exec(code, _repl_ns, _repl_ns)
-        return json.dumps({"ok": True, "out": buf.getvalue().rstrip("\n")})
+        return json.dumps({"ok": True, "out": buf.getvalue().rstrip("\\n")})
     except BaseException as exc:
         tb = "".join(traceback.format_exception_only(type(exc), exc)).strip()
         return json.dumps({"ok": False, "out": tb})
@@ -6647,8 +6169,13 @@ applyWordWrap(Boolean(saved && saved.wordWrap), false);
 applyIndentSize(saved && saved.indentSize ? saved.indentSize : 4, false);
 applySavedLayout(saved);
 
+if (saved && saved.engine && ["auto", "pyodide", "cloud", "local"].includes(saved.engine)) {
+  engineSelect.value = saved.engine;
+}
+engineSelect.addEventListener("change", () => safeSaveState({ engine: engineSelect.value }));
+
 if (saved && Array.isArray(saved.tabs) && saved.tabs.length > 0) {
-  tabs = saved.tabs.map(t => createTabObject(t.name || "main.py", t.code || "", t.stdin || "", t.id || null));
+  tabs = saved.tabs.map(t => createTabObject(t.name || "main.py", t.code || "", t.stdin || "", t.id || null, t.breakpoints || []));
   activeTabId = tabs.some(t => t.id === saved.activeTabId) ? saved.activeTabId : tabs[0].id;
 } else {
   const firstTab = createTabObject("main.py", TEMPLATES.math.code, TEMPLATES.math.stdin);
@@ -6661,13 +6188,10 @@ if (saved && saved.stdinCollapsed) {
   toggleStdinBtn.textContent = "▸ Ввод (stdin)";
 }
 const initTab = getActiveTab();
+breakpoints = new Set(Array.isArray(initTab.breakpoints) ? initTab.breakpoints : []);
 codeInput.value = initTab.code;
 stdinInput.value = typeof initTab.stdin === "string" ? initTab.stdin : "";
 updateStdinBadge();
-
-if (typeof window !== "undefined" && window.location && /^https?:$/i.test(window.location.protocol)) {
-  clientHostInput.value = window.location.host;
-}
 
 renderFileTabs();
 rememberCursorPosition();
